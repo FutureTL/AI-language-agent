@@ -1,192 +1,141 @@
-- Step by step guide to follow:
-1. setup the virtual environment.
-- for that run the command in the terminal- python -m venv venv
-- for windows: venv\Scripts\activate    -- this will activate the virtual environment
+# Voice-Driven Language Learning Agent
 
-- We are testing whisper.cpp. We started with taking an audio file converting it to the right format which is WAV , 16KHz, monochannel as this is the required format for whister.cpp.
-- We used ffmpeg that converts audio file formats.
-- we fed this audio file to whisper.cpp and it produced correct response. For testing its accuracy I had added 'aaaa hmmm' sounds like we humans normally do while speaking. The observation is : 'hmm..' sound got completely removed while for the 'aaa...' sound 'an' got added as a word. 
+A Python prototype for practicing beginner Spanish through spoken, scenario-based lessons. The application listens to a learner, transcribes their speech, presents short phrases with meanings and pronunciation guidance, and speaks its replies aloud.
 
-- ------------Step 2----------------
-- Now we want to directly capture audio and produce the output using whisper without having to first manually generate an audio file.
-- We are using sounddevice module for that.
-- python -m pip install sounddevice
-- ASIO stands for Audio Stream Input Output
+The project explores how speech technologies, structured lesson content, learner state, and dialogue orchestration can work together in a language-learning experience. It is a work in progress, and some planned capabilities remain experimental.
 
-- sounddevice module with pip (on Windows) will provide two PortAudio DLLs, with and without ASIO support. By default, the DLL without ASIO support is loaded. To load the DLL with ASIO support, the environment variable SD_ENABLE_ASIO has to be set before importing the sounddevice module, for example like this:
+## What it can do
 
-- import os
-# Set environment variable before importing sounddevice. Value is not important.
-- os.environ["SD_ENABLE_ASIO"] = "1"
------------------some theory for better understanding -----------
-- There is a concept of channels. Channel =1 means same sound is being perceived everywhere. Whisper.cpp requires channel=1.
-- Stereo means channels=2 means there is a difference in left and right audio. Our ears also work on 2 channels. Music devices etc also operate on this. 
-- For our use case where we have to capture the user input speech channel=1 is better. 
+- Capture microphone audio and use voice activity detection to identify speech.
+- Transcribe speech locally with `pywhispercpp` and its Whisper.cpp model.
+- Teach Spanish phrases from JSON-based travel scenarios.
+- Track lesson progress and conversation state in a structured JSON file.
+- Compare a learner's spoken attempt with the expected phrase using fuzzy text matching.
+- Speak responses aloud using offline `pyttsx3` text-to-speech.
+- Experiment with local LLM-generated role-play through Ollama.
 
-- Important idea- We want to auto detect at some sound is being send through the microphone to our application. We will detect this using the InputStream concept in sounddevice module. This will allow us to capture incoming sounds and we can capture it in the form of frames/chunks of speech signals. These signals are basically sound wave amplitudes.
+## A typical interaction
 
-- So the basic idea is we get these chunks, store then in an array,and when the user stops talking, we will have collected all the chunks in the array. We can customise it in a way so it can be sent to whisper.cpp for processing. 
+1. The application listens through the microphone.
+2. Voice activity detection identifies speech and groups audio into an utterance.
+3. Whisper transcribes the utterance.
+4. The lesson orchestrator chooses the next action, such as introducing the scenario, teaching a phrase, or waiting for the learner to repeat it.
+5. The response is displayed in the terminal and spoken through text-to-speech.
 
-- An important concept enters here: how do we know that the user has stoped talking. No speech signal will be detected through microphone right? True, but noise can also be falsely detected as speech in this case, and if we append it directly to our array we wont' know when to stop processing user input.
+## Architecture
 
-- For this we use VAD(Voice activity detection). The role of this system is to answer a simple question: is incoming signal a speech signal or not. It gives value -> 1 for voice detected and _. 0 for no voice detected.
+```mermaid
+flowchart TD
+    Learner[Learner speaks] --> Mic[Microphone audio]
+    Mic --> VAD[WebRTC voice activity detection]
+    VAD --> STT[Whisper.cpp via pywhispercpp]
+    STT --> Brain[LLMBrain]
+    Brain --> Orchestrator[Lesson orchestrator and runtime state]
+    Orchestrator --> Scenario[Scenario and task data]
+    Orchestrator --> Curriculum[Spanish phrase graph]
+    Orchestrator --> Memory[Structured learner memory]
+    Brain --> Check[Phrase attempt comparison]
+    Brain -. Experimental role-play .-> Ollama[Local Ollama API]
+    Check --> Response[Text response]
+    Ollama -.-> Response
+    Orchestrator --> Response
+    Response --> TTS[pyttsx3 text-to-speech]
+    TTS --> Learner
+```
 
-- we need to add a VAD layer before we feed our audio into whisper.cpp
+### Main components
 
-- We will be using WEBRTC VAD - real time algorithm that processes incoming audio to determine if it contains human speech or not.
+| Component | Responsibility |
+|---|---|
+| `script.py` | Captures microphone audio, detects speech, transcribes it, and connects the learning loop to speech output. |
+| `llmbrain.py` | Connects learner input to lesson actions, evaluates phrase attempts, and contains the experimental Ollama role-play path. |
+| `orchestration/` | Defines runtime states and selects lesson actions based on the saved session state. |
+| `curriculum/` | Loads scenario and task flows, and provides a directed graph of phrase chunks and prerequisites. |
+| `memory/` | Loads and saves learner profile, learning progress, and runtime state in JSON. |
+| `tts.py` | Converts response text to speech offline with `pyttsx3`. |
 
-- MIC -> indata -> convert format to int 16 as needed by webrtc vad -> vad check for speech chunk 
+## Lesson design
 
+The curriculum is organized around practical travel situations for now. Scenario data defines scenes, tasks, and conversation steps; phrase data includes the Spanish text, English meaning, pronunciation guide, topic, difficulty, and prerequisites.
 
-- We now use a wrapper pywhispercpp because our code is in python, and whisper.cpp is in C++. 
+The orchestration layer represents lesson progress with runtime states, including scenario introduction, phrase teaching, learner repetition, and scene completion. This makes the lesson flow more explicit than an open-ended chat. The phrase graph also represents prerequisite relationships between curriculum items.
 
-- This pywhispercpp will load a model into memory. This model can by tiny, small, large etc and it matters because it will determine how much time it takes, and hardware also. 
+## Technology
 
-- Mic → VAD → numpy array → whisper
+- **Python** for the application and lesson logic
+- **sounddevice** and **WebRTC VAD** for microphone capture and speech detection
+- **pywhispercpp / Whisper.cpp** for speech recognition
+- **NetworkX** for the directed curriculum graph
+- **Ollama** for local LLM experimentation
+- **pyttsx3** for offline speech synthesis
+- **JSON** for scenario, curriculum, and learner-state data
 
-- full_audio → pass to whisper wrapper(pywhispercpp)
+## Run locally
 
-- Observations: Pronounication errors are there, but they can be minimized by speaking clearly and loud. As for noise- I have a ceiling fan running in the background, yet it didn't add to any errors. While speaking I intentionally added "aaaaa.." and "hmm..' sounds, and they are ignored mostly. It was only in one case that I saw the word "and" added extra for the "aaa.." sound I had added. 
+### Requirements
 
-- -----------------STEP 3 - Interacting with an LLM ---------------------------------
+- Python and a working microphone
+- The audio dependencies listed in [`requirements.txt`](./requirements.txt)
+- Ollama with the `qwen` model available for the experimental LLM path
 
-- ADDING THE BRAIN LAYER: I am using Mistral model provided by Ollama. I downloaded Ollama and then did an - ollama launch mistral. 
-- The idea is once the text by the user has been transcribed, we feed that into the llm, and generate a response, which is right now shown back to the user in text format. Soon, we will add another layer of text to speech system (TTS). 
+The current speech-recognition code loads the Whisper `small` model. Model download and inference speed depend on your computer. The Ollama role-play code expects the Ollama API at `http://localhost:11434` and requests a model named `qwen`.
 
-- Observations: 
-1. When I spoke in spanish, the errors in transcription increased significantly, is it was not able to recognise what I was speaking. Potential cause of this error could be that I am using tiny model from pywhispercpp which might now know that which langauge is being spoken( we will further investigate this to find out actual cause).
-2. I has instructed the llm with the following system prompt:
-- "You are a helpful spanish conversation partner and teacher. "
-                            "You have to help in learning the language for a beginner. "
-                            "Keep responses short and simple. "
-- This was clearly not sufficient because even while having converstaions with the agent I told it multiple times that I dont understand much spanish, and I also told which spanish words I know, yet it produced results in spanish, rather I wanted it to mix spanish and english. Also, the mistakes in transcription could have resulted in model not understanding my requests correctly.( we need to further investigate).
+### Setup
 
-- I switched to "small" model and it works better than "tiny". 4
-- The prompt in the system role was also improved to make the ai answer more user friendly and to make sure it doesn't speak too much in spanish, as user is at beginner level. 
+From the project directory, create and activate a virtual environment:
 
-- --------------------------------STEP4 : Adding TTS(TEXT TO SPEECH) -------------------
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+```
 
-- We have used a basic tts converter - pyttsx3. Its special feature is that it works offline. 
-- But conversion is very basic and the voice sounds very robotic. It even says dot(.) for full stops that come. 
+Install the project's listed Python dependencies:
 
-- 19 april 2026
-- Today, I started a fresh with the agent. I observed that the answer it gave me is better. whisper was able to detect the language also as spanish. I will continue the conversation to see if it gets worse with time due to memory issue or remains same or improves.
+```powershell
+python -m pip install -r requirements.txt
+```
 
-- 2nd time transcription was perfect I said- hola. como estas? tiene manzanas- perfectly transcribed
-- The llm layer takes a lot of time 15-20 secs and this time increases if audio input is more.
-- the agent voice is robotic and it is pronouncing the spanish words as english words. this needs improvement. also in previous reply it told me to reply with estoy bein which means - i am well, and had said we will continue a conversation if I say this , but in the next reply it forgot about this and again started from:
-- (
-- AI speaking:   Hola! I'm glad to be your Spanish conversation partner. Let's start! What words or phrases do you already know? I'll respond using only the words and phrases you provide, and I'll explain new ones when necessary.
+Install and start Ollama separately if you want to experiment with its role-play integration. Make sure the configured `qwen` model is available and the local API is running.
 
-Here are a few common Spanish phrases:
-- Hola (Hello)
-- ¿Cómo estás? (How are you?)
-- Estoy bien, gracias. (I'm fine, thank you.)
-- Por favor (Please)
-- Gracias (Thank you)
-- Lo siento (I'm sorry)
-- Sí (Yes)
+### Start the application
 
-- )
+Run the entry point from the project root so its relative data paths resolve:
 
-- ----------------------------------STEP 5- Building a continuous conversation loop-------------------
+```powershell
+python script.py
+```
 
-- adding while loop and put code in it and an exit statement so code will exist only when user says so
+Speak into the microphone when prompted. The current loop exits when the recognized transcription contains the word `exit`.
 
-- interesting observation is that whisper cannot understand spanish and english today, it is detecting one language only and then does transcription based on it.because I started with spanish and later said some english words and it transacribed it completely in spanish
+## Current status and limitations
 
----------------------------------------Improving exisiting systems-------------------------------------
-- We have now completed round one of working on the project. Now, going forward we will be experimenting with every layer, and see what tweaks help us improve the performance of our voice agent.
+This is a prototype intended for local experimentation:
 
-- The first layer is where we will again start with. I will first try medium level model of whisper.cpp and compare it with parakeet-v3 using NeMo library of Nvidia. This change will be in place of whisper.cpp which has its share of drawbacks as we know.
+- The configured lesson content and scenario manager currently focus on Spanish.
+- Speech recognition can mis-transcribe speech, especially with language mixing, pronunciation variation, or limited hardware.
+- Phrase evaluation is a basic fuzzy comparison against the expected text; it is not a robust assessment of pronunciation or meaning.
+- Speech synthesis is offline, but voice quality and language-specific pronunciation may be limited by the installed system voices.
+- Lesson flow and learner memory are still being developed; the current design should not be described as a fully adaptive tutor.
+- Ollama-based role-play is experimental and depends on a locally running Ollama service and the configured model.
+- `requirements.txt` also includes packages for model experiments that are not part of the active Whisper-based speech path and may make installation resource-intensive.
 
-- Obversations with medium model: I spoke in combined engish and spanish, beginning with spanish, yet the model has given 94% english probability. Transcription is taking more time. Is it because of my laptop/cpu? 
-- Medium is not really suitable to be run on laptop. It is slow. 
-- Lets try quantized version of small. 
-- small-q5_1 is just 181MB VS medium -> 1.3Gb
-- small-q8_0 is 252Mb
-- for my testing small , and quantized of it have been better than medium. Transcription is faster, accuracy- okaish- better judgement if we include metrics also, but that will be introduced later.
+## Future directions
 
-- I was downloading the dependences for running parakeet and guys it has been 30 mins almost and it is still running. My laptop will explode. If I dont push changes for next 5 days, consider i am gone and the laptop took me to heaven.
-- I should accept it will not work on this laptop but I want to try it.
-- I accepted my defeat that model was too heavy, even dependencies were not getting fully downloaded, so rather than getting stuck, I move to the trying small-q8_0, and then whisper faster.
+Next steps include improving multilingual transcription and phrase assessment, strengthening learner-profile updates, comparing speech models on measurable criteria. Making the curriculum extensive and flexib;e according to user's learning choices.
 
-- Right now, I will go with the small model, no quantized version of it because I feel I am purely speaking one language, it gives good transalation and is fast as well.
+## Project structure
 
-- Now I will experiment with other models from ollama and compare their responses and response time with each other. 
-
-- One impt thing is, when we pull these models in ollama, they are getting stored in our stoarge(disk), so if we don't need and we should remove otherwise storage will get filled. To remove any model use:
-- ollama rm mistral
-
-- Lets now work with Qwen.
-
------------------------MEMORY MANAGEMENT---------------
-
-- Started with Structured memory
-
-- JSON in-built python module
-- json.load(f) that will load a json file f as python dictionary.
-
-- Till now our system is not updating when user gives input- we are not modifying the structuredmemory yet. But going forward, we need to parse the incoming user input and fill required details in memory.
-
-
--  My initial observation with the model is that it seems that the prompt that we have written might not be working very properly because even though I mentioned that I know only a few words in Spanish and I mentioned those words also like hola, Como Estas, Aqui, Parque, Banco, Bano.
-
-👉 The model clearly does not understand that I am unable to have a proper conversation in Spanish and is repeating back in Spanish which obviously a user who has no knowledge of the language cannot understand. So our first demo I think is leaning more towards the failure side. 
-
-- What we have implemented in memory right now is a structured memory and we have a prompt that takes the user input also and if I look at my structured memory.json file it's updated at the data field is getting updated but the other fields that are supposed to take weak words or profile or the level or the language that the user is speaking in these fields are not getting updated.
-
-- 13/5/26
-- Today we are working on controlling our llm responses. What's not working in our direction right now is llm reponse being very flexible, almost not helping with any learning alot nor following the system prompt that we have defined where we have strictly instructed the llm to give short answers and as we expect the user to be an absolute beginner in target language,so we also had instructed the llm to use the native language of the user and intriduce very short phrases in target language. I am pasting the prompt here as an example: 
-- # we have generated a dynamic prompt to pass everytime we send user input
-    # def build_system_prompt(self, memory):
-    #     profile = memory["profile"]
-    #     learning = memory["learning_state"]
-
-    #     teaching_strategy_instructions = build_teaching_strategy(memory)
-
-    #     return f"""
-    # You are a helpful {profile.get("target_language")} language learning partner and teacher.
-
-    # User profile:
-    # - Target language: {profile.get("target_language")}
-    # - Native language: {profile.get("native_language")}
-    # - Level : {profile.get("level")}
-    # - Goal: {profile.get("goal")}
-    # - Native language: {profile.get("native_language")}
-
-    # Learning State:
-    # - Words learned : {learning.get("words_learnt")}
-    # - Weak areas : {learning.get("weak_areas")}
-
-    # Teaching Strategy:
-    # {teaching_strategy_instructions}
-
-    # """
- - The problem can be solved by creating finite state machine of our system so  that intead of having one state where user gives some input and llm generates some random output, we have more control over what is being generated. This is the topic of dialogue state management and dynamic prompt orchestration. 
- - we define different states and link different prompts to different states, rather than having one big prompt. Lets see if it works. Right now I have defined two states- introduction_phase where we expect the llm to introduce a single phrase to the user adn also give its translation in native language, something that we had intented to do from the very beginning. 
- - And second phase, would be wait for user repetition.
-
- - Now we have introduced some beginner phrases for introduction_phrase, and model has to select from it. we have introduced introduction_phrase prompt and then repetition prompt
- 
- - something very interesting happened that I have to note it. i had written a introducion phase prompt: 
- - def build_introduction_phase_prompt( current_phrase):
--   return f"""
--   Teach spanish{current_phrase} only.
--   Rules:
--       - Return ONLY:
--           1. spanish phrase {current_phrase}
--           2. Pronunciation
--           3. Give English meaning of this phrase
--       - Do not introduce multiple phrases.
--   """
-
-- And our llm response did get affected, but what did it output? not the {current_phrase} we are passing in the prompt above but its output is exact user input but translated to spanish. How interesting is that? What are we doing wrong that llm thought it is supposed to do this?
-- Is our prompt poorly designed as we are passing an object like this in current_phrase:
-{
-        "spanish": "Hola",
-        "pronunciation": "OH-la",
-        "meaning": "Hello"
-}
-
-- 2ND observation after changing prompt- the prompt was proabbly the problem because we changed it by separating out the 3 things-spanish word, pronunciation and meaning, and ai replied but still in spanish. we need to make it understand that it has to reply in user's native language because user is an absolute beginner.
+```text
+.
+├── curriculum/
+│   ├── data/spanish/       # Phrase chunks and scenario definitions
+│   └── graph/              # Curriculum prerequisite graph
+├── memory/                 # Learner profile and saved runtime state
+├── nlu/                    # Language-learning and intent-related components
+├── orchestration/          # Runtime states and lesson flow
+├── prompt/                 # Prompt-building helpers
+├── llmbrain.py             # Response and learning-action coordination
+├── script.py               # Microphone-to-response application loop
+├── tts.py                  # Offline speech output
+└── requirements.txt
+```
