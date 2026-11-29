@@ -1,8 +1,30 @@
 import networkx as nx
+import json
 
 class CurriculumGraph:
+
     def __init__(self):
+
         self.graph = nx.DiGraph()
+
+        self.load_chunks()
+
+
+    def load_chunks(self):
+
+        with open(
+            "curriculum/data/spanish/chunks.json",
+            "r",
+            encoding="utf-8"
+        ) as file:
+            chunks = json.load(file)
+
+
+        for chunk in chunks:
+            self.add_chunk(chunk)
+
+        print("Loaded graph nodes:")
+        print(list(self.graph.nodes))
     
     def add_chunk(self,chunk):
         self.graph.add_node(
@@ -23,6 +45,8 @@ class CurriculumGraph:
             )
     
     def get_chunk(self, chunk_id):
+        print(f"Getting chunk with ID: {chunk_id}")
+        # print(f"Available chunks in graph: {list(self.graph.nodes)}")
         return self.graph.nodes[chunk_id]
     
     def get_available_chunks(self, mastered_chunks):

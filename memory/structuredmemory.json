@@ -27,8 +27,16 @@
     "current_chunk": "greeting_hello",
     "current_domain": "greetings"
   },
+  "runtime": {
+    "state": "scene_complete",
+    "scenario_id": "travel_arrival",
+    "scene_id": "taxi_interaction",
+    "task_id": "driver_interaction",
+    "flow_step": 5,
+    "current_chunk_index": 0
+  },
   "meta": {
     "last_updated": null,
-    "updated_at": "2026-05-21 18:58:15.138644"
+    "updated_at": "2026-05-30 12:47:54.156469"
   }
 }

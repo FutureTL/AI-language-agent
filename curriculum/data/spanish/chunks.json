@@ -77,84 +77,55 @@
         "text": "¿Puede ayudarme?",
         "meaning": "Can you help me?",
         "pronunciation": "PWEH-deh ah-yoo-DAR-meh",
-        "domain": "",
+        "domain": "help",
         "communicative_function": "",
         "difficulty": 2,
         "requires": []
     },
     {
         "id": "can_you_take_me",
-
-        "type": "pattern_chunk",
-
         "language": "spanish",
-
         "text": "¿Puede llevarme...?",
-
         "meaning": "Can you take me...?",
-
         "pronunciation": "PWEH-deh yeh-VAR-meh",
-
+        "domain": "help",
         "communicative_function": "requesting transport",
-
         "difficulty": 3,
-
         "requires": [
             "greeting_hello"
         ]
     }, {
         "id": "where_put",
-
-        "type": "pattern_chunk",
-
         "language": "spanish",
-
         "text": "¿Dónde pongo...?",
-
         "meaning": "Where do I put...?",
-
         "pronunciation": "DON-deh PON-go",
-
         "communicative_function": "asking where to place something",
-
+        "domain": "help",
         "difficulty": 3,
-
         "requires": [
             "greeting_hello"
         ]
     },
      {
         "id": "how_much_cost",
-
-        "type": "pattern_chunk",
-
         "language": "spanish",
-
         "text": "¿Cuánto cuesta?",
-
         "meaning": "How much does it cost?",
-
         "pronunciation": "KWAN-toh KWEHS-tah",
-
+        "domain": "pricing",
         "communicative_function": "asking price",
-
         "difficulty": 2,
-
         "requires": []
     },
 
     {
         "id": "my_luggage",
-
-        "type": "vocabulary_chunk",
-
         "language": "spanish",
-
         "text": "mi equipaje",
-
         "meaning": "my luggage",
-
         "pronunciation": "mee eh-kee-PAH-heh",
+        "domain": "travel",
 
         "communicative_function": "travel vocabulary",
 
@@ -164,8 +135,6 @@
     },
     {
         "id": "i_have",
-
-        "type": "pattern_chunk",
 
         "language": "spanish",
 
@@ -177,14 +146,14 @@
 
         "communicative_function": "stating possession",
 
+        "domain": "communication",
+
         "difficulty": 2,
 
         "requires": []
     },
     {
         "id": "reservation_word",
-
-        "type": "vocabulary_chunk",
 
         "language": "spanish",
 
@@ -196,14 +165,14 @@
 
         "communicative_function": "hotel vocabulary",
 
+        "domain": "travel",
+
         "difficulty": 2,
 
         "requires": []
     },
     {
         "id": "my_name_is",
-
-        "type": "pattern_chunk",
 
         "language": "spanish",
 
@@ -215,6 +184,8 @@
 
         "communicative_function": "introducing yourself",
 
+        "domain": "introductions",
+
         "difficulty": 2,
 
         "requires": [
@@ -223,8 +194,6 @@
     },
     {
         "id": "need_help",
-
-        "type": "pattern_chunk",
 
         "language": "spanish",
 
@@ -236,14 +205,14 @@
 
         "communicative_function": "asking for help",
 
+        "domain": "help",
+
         "difficulty": 2,
 
         "requires": []
     },
     {
         "id": "please_repeat",
-
-        "type": "pattern_chunk",
 
         "language": "spanish",
 
@@ -255,14 +224,14 @@
 
         "communicative_function": "asking repetition",
 
+        "domain": "communication",
+
         "difficulty": 3,
 
         "requires": []
     },
     {
         "id": "water_word",
-
-        "type": "vocabulary_chunk",
 
         "language": "spanish",
 
@@ -274,14 +243,14 @@
 
         "communicative_function": "food vocabulary",
 
+        "domain": "food",
+
         "difficulty": 1,
 
         "requires": []
     },
     {
         "id": "bill_please",
-
-        "type": "pattern_chunk",
 
         "language": "spanish",
 
@@ -293,10 +262,128 @@
 
         "communicative_function": "asking for bill",
 
+        "domain": "restaurant",
+
         "difficulty": 2,
 
         "requires": [
             "thank_you"
         ]
+    },
+    {
+        "id": "station_word",
+
+        "language": "spanish",
+
+        "text": "la estación",
+
+        "meaning": "the station",
+
+        "pronunciation": "la es-tah-see-ON",
+
+        "communicative_function": "place vocabulary",
+
+        "domain": "travel",
+
+        "difficulty": 1,
+
+        "requires": []
+    },
+    {
+        "id": "go_straight",
+
+        "language": "spanish",
+
+        "text": "Siga recto",
+
+        "meaning": "Go straight",
+
+        "pronunciation": "SEE-ga REK-to",
+
+        "communicative_function": "giving directions",
+
+        "domain": "directions",
+
+        "difficulty": 2,
+
+        "requires": []
+    },
+    {
+        "id": "turn_left",
+
+        "language": "spanish",
+
+        "text": "Gire a la izquierda",
+
+        "meaning": "Turn left",
+
+        "pronunciation": "HEE-re ah la ees-key-EHR-da",
+
+        "communicative_function": "giving directions",
+
+        "domain": "directions",
+
+        "difficulty": 3,
+
+        "requires": []
+    },
+    {
+        "id": "turn_right",
+
+        "language": "spanish",
+
+        "text": "Gire a la derecha",
+
+        "meaning": "Turn right",
+
+        "pronunciation": "HEE-re ah la deh-REH-cha",
+
+        "domain": "directions",
+
+        "communicative_function": "giving directions",
+
+        "difficulty": 3,
+
+        "requires": []
+    },
+    {
+        "id": "speak_slowly",
+
+        "language": "spanish",
+
+        "text": "Hable más despacio",
+
+        "meaning": "Speak more slowly",
+
+        "domain": "communication",
+
+        "pronunciation": "AH-bleh mahs des-PAH-see-oh",
+
+        "communicative_function": "asking slower speech",
+
+        "difficulty": 3,
+
+        "requires": [
+            "please_repeat"
+        ]
+    },
+    {
+        "id": "i_understand",
+
+        "language": "spanish",
+
+        "text": "Entiendo",
+
+        "meaning": "I understand",
+
+        "pronunciation": "en-tee-EN-do",
+
+        "domain": "communication",
+
+        "communicative_function": "confirming understanding",
+
+        "difficulty": 2,
+
+        "requires": []
     }
 ]

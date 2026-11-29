@@ -1,8 +1,10 @@
-setuptools
+setuptools>=70.0.0
 webrtcvad
 sounddevice
 pywhispercpp
 requests
+networkx
+numpy
 pyttsx3
 nemo-toolkit
 hydra-core
@@ -10,3 +12,4 @@ lightning
 torch
 torchvision
 torchaudio
+fuzz
